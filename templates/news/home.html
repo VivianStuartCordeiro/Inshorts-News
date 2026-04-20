@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Inshorts - News in 60 Words{% endblock %}
+
+{% block content %}
+<div class="main-layout">
+    <!-- News Feed -->
+    <main class="news-feed">
+        {% if featured and not query and active_category == 'all' or active_category == None %}
+        <a href="{% url 'article_detail' featured.id %}" style="text-decoration:none">
+        <div class="featured-card">
+            <img src="{{ featured.get_image }}" alt="{{ featured.title }}" onerror="this.src='https://picsum.photos/seed/news/1200/400'">
+            <div class="featured-overlay">
+                <div class="featured-badge">⭐ Featured</div>
+                <div class="featured-title">{{ featured.title }}</div>
+                <div class="featured-summary">{{ featured.short_description|truncatewords:20 }}</div>
+            </div>
+        </div>
+        </a>
+        {% endif %}
+
+        {% if articles %}
+        {% for article in articles %}
+        <article class="news-card">
+            {% if article.get_image %}
+            <div class="card-image-wrap">
+                <img src="{{ article.get_image }}" alt="{{ article.title }}" loading="lazy" onerror="this.parentElement.style.display='none'">
+                {% if article.category %}
+                <span class="card-category-badge" style="background: rgba(0,0,0,0.7);">{{ article.category.icon }} {{ article.category.name }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <h2 class="card-title">
+                    <a href="{% url 'article_detail' article.id %}">{{ article.title }}</a>
+                </h2>
+                <p class="card-summary">{{ article.short_description }}</p>
+                <div class="card-meta">
+                    <span class="card-source">
+                        <i class="fas fa-circle" style="font-size:6px"></i>
+                        {{ article.source_name|default:"Inshorts" }} &nbsp;·&nbsp;
+                        {{ article.published_at|timesince }} ago
+                    </span>
+                    <div class="card-actions">
+                        <button class="action-btn {% if article.id in user_likes %}active{% endif %}"
+                            onclick="toggleLike('{{ article.id }}', this)" title="Like">
+                            <i class="{% if article.id in user_likes %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+                            <span class="like-count">{{ article.likes.count }}</span>
+                        </button>
+                        <button class="action-btn {% if article.id in user_bookmarks %}bookmarked{% endif %}"
+                            onclick="toggleBookmark('{{ article.id }}', this)" title="Bookmark">
+                            <i class="{% if article.id in user_bookmarks %}fa-solid{% else %}fa-regular{% endif %} fa-bookmark"></i>
+                        </button>
+                        <a class="action-btn" href="{% url 'article_detail' article.id %}" title="Read more">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+
+        <!-- Pagination -->
+        {% if articles.has_other_pages %}
+        <div class="pagination">
+            {% if articles.has_previous %}
+            <a href="?page={{ articles.previous_page_number }}&category={{ active_category }}&q={{ query }}" class="page-btn">← Prev</a>
+            {% endif %}
+            {% for num in articles.paginator.page_range %}
+            {% if articles.number == num %}
+            <span class="page-btn active">{{ num }}</span>
+            {% elif num > articles.number|add:'-3' and num < articles.number|add:'3' %}
+            <a href="?page={{ num }}&category={{ active_category }}&q={{ query }}" class="page-btn">{{ num }}</a>
+            {% endif %}
+            {% endfor %}
+            {% if articles.has_next %}
+            <a href="?page={{ articles.next_page_number }}&category={{ active_category }}&q={{ query }}" class="page-btn">Next →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-newspaper"></i>
+            <h3>No news found</h3>
+            <p>{% if query %}No results for "{{ query }}"{% else %}No articles in this category yet{% endif %}</p>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-card">
+            <div class="sidebar-title">🔥 Trending</div>
+            {% for article in articles|slice:":8" %}
+            <div class="trending-item">
+                <span class="trending-num">{{ forloop.counter }}</span>
+                <div class="trending-text">
+                    <a href="{% url 'article_detail' article.id %}">{{ article.title|truncatewords:10 }}</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="sidebar-card">
+            <div class="sidebar-title">📂 Categories</div>
+            {% for cat in categories %}
+            {% if cat.slug != 'all' %}
+            <div class="trending-item">
+                <span style="font-size:18px;min-width:28px;">{{ cat.icon }}</span>
+                <div class="trending-text">
+                    <a href="{% url 'category' cat.slug %}" style="font-size:14px;font-weight:500;">{{ cat.name }}</a>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if not user.is_authenticated %}
+        <div class="sidebar-card" style="background: linear-gradient(135deg, #1a1a1a, #221510); border-color: rgba(255,107,53,0.2);">
+            <div style="text-align:center">
+                <div style="font-size:32px;margin-bottom:12px;">⚡</div>
+                <h3 style="font-size:16px;margin-bottom:8px;">Join Inshorts</h3>
+                <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Bookmark articles, like stories, and get personalized news</p>
+                <a href="{% url 'register' %}" class="nav-btn nav-btn-primary" style="display:block;text-align:center;">Create Account</a>
+                <a href="{% url 'login' %}" class="nav-btn nav-btn-ghost" style="display:block;text-align:center;margin-top:8px;font-size:13px;">Already have account? Login</a>
+            </div>
+        </div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

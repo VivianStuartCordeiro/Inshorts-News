@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Bookmarks - Inshorts{% endblock %}
+{% block category_bar %}{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;padding:32px 24px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px;">
+        <i class="fas fa-bookmark" style="color:var(--accent);font-size:20px;"></i>
+        <h1 style="font-size:22px;font-weight:700;">Your Bookmarks</h1>
+        <span style="padding:4px 10px;background:var(--accent-dim);color:var(--accent);border-radius:20px;font-size:12px;font-weight:600;">{{ bookmarks.count }}</span>
+    </div>
+
+    {% if bookmarks %}
+    <div style="display:flex;flex-direction:column;gap:14px;">
+        {% for bookmark in bookmarks %}
+        <div class="news-card-h news-card">
+            <div class="card-image-wrap" style="width:180px;min-height:120px;flex-shrink:0;">
+                <img src="{{ bookmark.article.get_image }}" alt="{{ bookmark.article.title }}" onerror="this.parentElement.style.display='none'" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="card-body" style="padding:16px;flex:1;">
+                {% if bookmark.article.category %}
+                <span style="font-size:11px;color:var(--accent);font-weight:600;font-family:var(--font-mono);">{{ bookmark.article.category.icon }} {{ bookmark.article.category.name }}</span>
+                {% endif %}
+                <h3 style="font-size:14px;font-weight:600;margin:6px 0;line-height:1.4;">
+                    <a href="{% url 'article_detail' bookmark.article.id %}" style="color:var(--text);text-decoration:none;">{{ bookmark.article.title }}</a>
+                </h3>
+                <p style="font-size:13px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">{{ bookmark.article.short_description|truncatewords:20 }}</p>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <span style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);">{{ bookmark.created_at|timesince }} ago</span>
+                    <button class="action-btn bookmarked" onclick="removeBookmark('{{ bookmark.article.id }}', this)" title="Remove bookmark">
+                        <i class="fa-solid fa-bookmark"></i> Remove
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-bookmark"></i>
+        <h3>No bookmarks yet</h3>
+        <p>Save articles you want to read later</p>
+        <a href="/" class="nav-btn nav-btn-primary" style="display:inline-block;margin-top:16px;text-decoration:none;">Browse News</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function removeBookmark(id, btn) {
+    const card = btn.closest('.news-card');
+    fetch(`/toggle-bookmark/${id}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.bookmarked) {
+            card.style.opacity = '0';
+            card.style.transform = 'translateX(20px)';
+            card.style.transition = '0.3s ease';
+            setTimeout(() => card.remove(), 300);
+            showToast('Bookmark removed');
+        }
+    });
+}
+</script>
+{% endblock %}
